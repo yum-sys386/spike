@@ -132,7 +132,7 @@ function updVM(dt,p){setVM(p.w);if(fpvFrame(dt,p))return;const w=W[p.w],a=ads&&p
 const rp=p.rl>0?1-p.rl/(w.rl*(p.boost>0?.5:1)):0,sn=rp>0?Math.sin(rp*PI):0,bob=p.mvg?Math.sin(clock*9)*.006:0;vm.position.x+=((a?0:.24)-vm.position.x)*k;vm.position.y+=((a?-.12:-.22)-vm.position.y)*k;vm.position.z+=((a?-.42:-.5)-vm.position.z)*k;
 p.cast=Math.max(0,(p.cast||0)-dt);const ct=p.cast>0?Math.sin(p.cast/.4*PI):0;vm.mg.position.set(0,bob-sn*.1-vm.draw*.3-ct*.15,vm.kz);vm.mg.rotation.set(sn*.6+vm.kr+ct*.9,0,-sn*.5);if(vm.mag)vm.mag.position.y=vm.mag.userData.y0-(rp>.25&&rp<.7?.14:0);vm.fl-=dt;if(vm.mf)vm.mf.visible=vm.fl>0}
 const AM=AG.map(a=>new THREE.MeshStandardMaterial({color:a.c,roughness:.4,emissive:a.c,emissiveIntensity:.25}));
-function buildUnit(u){if(u.m)sc.remove(u.m);if(useSoldier()){try{return buildSoldier(u)}catch(e){SKIN.dead=1;console.warn('soldier skin failed',e)}}const g=new THREE.Group(),tm=mats[u.team],ac=AM[u.ag],P=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(par||g).add(m);return m},V=(x,y,z,par)=>{const o=new THREE.Group();o.position.set(x,y,z);(par||g).add(o);return o};
+function buildUnit(u){if(u.m)sc.remove(u.m);try{if(useSoldier())return buildSoldier(u)}catch(e){try{SKIN.dead=1}catch(_){}}const g=new THREE.Group(),tm=mats[u.team],ac=AM[u.ag],P=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);(par||g).add(m);return m},V=(x,y,z,par)=>{const o=new THREE.Group();o.position.set(x,y,z);(par||g).add(o);return o};
 g.lg=[-1,1].map(s=>{const l=V(s*.12,.92,0);P(bx(.15,.46,.16),M_D,0,-.23,0,l);const sh=V(0,-.46,0,l);P(bx(.13,.44,.14),tm,0,-.22,0,sh);P(bx(.14,.08,.23),M_D,0,-.45,-.04,sh);l.sh=sh;return l});
 P(bx(.4,.5,.22),tm,0,1.2,0);P(bx(.3,.2,.04),ac,0,1.3,-.12);P(bx(.4,.08,.23),M_D,0,.95,0);const hd=V(0,1.62,0);P(new THREE.SphereGeometry(.13,10,8),M_S,0,0,0,hd);P(bx(.22,.06,.05),ac,0,.01,-.12,hd);
 if(u.ag===0){for(let i=-1;i<=1;i++)P(bx(.04,.14,.04),ac,i*.06,.16,-.02,hd);P(bx(.3,.08,.16),ac,0,1.43,-.05)}else if(u.ag===1){P(new THREE.SphereGeometry(.17,10,8),M_D,0,.03,.03,hd);P(bx(.34,.5,.06),M_D,0,1.15,.15)}else if(u.ag===2){P(bx(.26,.1,.1),M_D,0,.02,-.08,hd);P(cy(.012,.25),ac,.1,.28,.04,hd);P(bx(.3,.4,.14),M_M,0,1.2,.17)}else{P(bx(.2,.1,.24),ac,-.3,1.5,0);P(bx(.2,.1,.24),ac,.3,1.5,0);P(bx(.26,.3,.05),M_M,0,1.2,-.14);P(new THREE.SphereGeometry(.15,10,8),M_D,0,.05,0,hd)}
@@ -682,7 +682,7 @@ const PE=(()=>{
 
 
 /* ================= GLB view models: first-person arm + karambit, soldier body skin ================= */
-const GLB={base:'models/',files:{arm:['robotic_prosthetic_arm.glb','arm_R.glb'],knife:['reaver_karambit 2.glb','reaver_karambit 2(1).glb','reaver_karambit_2.glb','karambit.glb'],soldier:[]},st:{arm:0,knife:0,soldier:-1},scenes:{},err:{}};
+const GLB={base:'models/',files:{arm:['arm_R.glb'],knife:['karambit.glb','reaver_karambit_2.glb'],soldier:['soldier.glb']},st:{arm:0,knife:0,soldier:0},scenes:{},err:{}};
 const FPV={ok:0,dead:0,t:0,anim:null,spin:0,lastW:'',flip:0};
 const SKIN={ok:0,dead:0,k:0.557};
 const gnorm=n=>String(n||'').replace(/[.:]/g,'').replace(/^mixamorig/,'').replace(/_\d+$/,'');
@@ -696,7 +696,7 @@ async function ensureLoaders(){
  if(!THREE.SkeletonUtils)for(const u of['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/utils/SkeletonUtils.js','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js']){if(await loadScript(u)&&THREE.SkeletonUtils)break}
  return !!(THREE.GLTFLoader&&THREE.SkeletonUtils)}
 function loadGLB(url){return new Promise((res,rej)=>{try{new THREE.GLTFLoader().load(url,g=>res(g),undefined,e=>rej(e))}catch(e){rej(e)}})}
-async function loadModel(key){for(const f of GLB.files[key]||[]){try{const url=GLB.base+f.split('/').map(encodeURIComponent).join('/')+'?v=2';const g=await loadGLB(url);fixMats(g.scene);GLB.scenes[key]=g.scene;GLB.st[key]=1;return true}catch(e){GLB.err[key]=String(e&&e.message||e)}}GLB.st[key]=-1;return false}
+async function loadModel(key){for(const f of GLB.files[key]){try{const g=await loadGLB(GLB.base+f);fixMats(g.scene);GLB.scenes[key]=g.scene;GLB.st[key]=1;return true}catch(e){GLB.err[key]=String(e&&e.message||e)}}GLB.st[key]=-1;return false}
 function fixMats(scene){scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{['map','emissiveMap'].forEach(k=>{if(m[k]){m[k].encoding=THREE.LinearEncoding;m[k].needsUpdate=true}});m.needsUpdate=true});if(o.material&&o.material.name==='UpperArm')o.visible=false}})}
 function boneData(scene){let sm=null;scene.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o});if(!sm)throw new Error('no skinned mesh');const bl=sm.skeleton.bones,set=new Set(bl),order=[],seen=new Set();
  const add=b=>{if(seen.has(b))return;if(b.parent&&set.has(b.parent))add(b.parent);seen.add(b);order.push(b)};bl.forEach(add);const idx=new Map(order.map((b,i)=>[b,i]));
@@ -762,7 +762,7 @@ function fpvGunArms(g,k){if(!FPV.ok||FPV.dead||k==='knife')return false;try{
  const gr=GS[k],gy=-gr.bh/2-gr.gr/2+.01;
  place(FPV.G,[0,gy,-.02],Qr);
  armApply(FPV.E,FPV.I,FPV.G.order,{index:[.55,.65,.35],middle:[1.2,1.35,1],ring:[1.25,1.4,1.05],pinky:[1.3,1.4,1.05],thumb:[.5,.5,.4,.3],wr:[0,0,0]});
- if(two){const Ql=PE.qMul(qFromEuler(.05,-.12,0),[-.5,.5,-.5,.5]);FPV.L.scene.position.set(0,-16.8,3.0);FPV.L.piv.scale.setScalar(.01*s);FPV.L.piv.position.set(.02,-.075,-(gr ? .18 : 0)-.08);FPV.L.piv.quaternion.set(Ql[0],Ql[1],Ql[2],Ql[3]);FPV.Lm.position.set(0,0,0);g.add(FPV.Lm);
+ if(two){const Ql=PE.qMul(qFromEuler(.05,-.12,0),[-.5,.5,-.5,.5]);FPV.L.scene.position.set(0,-16.8,3.0);FPV.L.piv.scale.setScalar(.01*s);FPV.L.piv.position.set(.02,-.075,-.3);FPV.L.piv.quaternion.set(Ql[0],Ql[1],Ql[2],Ql[3]);FPV.Lm.position.set(0,0,0);g.add(FPV.Lm);
   armApply(FPV.E,FPV.I,FPV.L.order,{index:[1.1,1.3,1],middle:[1.2,1.35,1],ring:[1.25,1.4,1.05],pinky:[1.3,1.4,1.05],thumb:[.4,.5,.4,.3],wr:[0,0,0]})}else if(FPV.Lm.parent)FPV.Lm.parent.remove(FPV.Lm);
  FPV.R.piv.visible=true;return true}catch(e){FPV.dead=1;console.warn('gun arms disabled',e);return false}}
 /* ---- soldier body skin (third person) ---- */
@@ -799,8 +799,7 @@ function skinAnim(u,dt,g){try{const S=SKIN,sk=g.skin;
  for(let i=0;i<sk.bones.length;i++){const q=r.lq[i];sk.bones[i].quaternion.set(q[0],q[1],q[2],q[3])}}catch(e){SKIN.dead=1;console.warn('soldier skin disabled',e)}}
 /* ---- startup (async, never blocks the game; any failure leaves the original models) ---- */
 async function glbInit(){try{if(!await ensureLoaders()){GLB.st.arm=GLB.st.knife=GLB.st.soldier=-1;return}
- // The full soldier GLB is intentionally not loaded: it is large and is not needed for the first-person arm/knife test.
- GLB.st.soldier=-1;await Promise.all([loadModel('arm'),loadModel('knife')]);
+ await Promise.all([loadModel('arm'),loadModel('knife'),loadModel('soldier')]);
  try{if(GLB.st.arm===1&&GLB.st.knife===1)buildFPV()}catch(e){FPV.dead=1;console.warn('FPV build failed',e)}
  try{if(!inGame()&&$('home').style.display!=='none')showcase([0,1,2,3])}catch(e){}
  }catch(e){console.warn('GLB init failed',e)}finally{try{glbStatus()}catch(e){}}}
