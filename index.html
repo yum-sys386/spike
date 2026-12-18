@@ -682,7 +682,7 @@ const PE=(()=>{
 
 
 /* ================= GLB view models: first-person arm + karambit, soldier body skin ================= */
-const GLB={base:'models/',files:{arm:['arm_R.glb'],knife:['karambit.glb','reaver_karambit_2.glb'],soldier:['soldier.glb']},st:{arm:0,knife:0,soldier:0},scenes:{},err:{}};
+const GLB={base:'models/',files:{arm:['robotic_prosthetic_arm.glb','arm_R.glb'],knife:['reaver_karambit 2.glb','reaver_karambit 2(1).glb','reaver_karambit_2.glb','karambit.glb'],soldier:[]},st:{arm:0,knife:0,soldier:-1},scenes:{},err:{}};
 const FPV={ok:0,dead:0,t:0,anim:null,spin:0,lastW:'',flip:0};
 const SKIN={ok:0,dead:0,k:0.557};
 const gnorm=n=>String(n||'').replace(/[.:]/g,'').replace(/^mixamorig/,'').replace(/_\d+$/,'');
@@ -696,7 +696,7 @@ async function ensureLoaders(){
  if(!THREE.SkeletonUtils)for(const u of['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/examples/js/utils/SkeletonUtils.js','https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js']){if(await loadScript(u)&&THREE.SkeletonUtils)break}
  return !!(THREE.GLTFLoader&&THREE.SkeletonUtils)}
 function loadGLB(url){return new Promise((res,rej)=>{try{new THREE.GLTFLoader().load(url,g=>res(g),undefined,e=>rej(e))}catch(e){rej(e)}})}
-async function loadModel(key){for(const f of GLB.files[key]){try{const g=await loadGLB(GLB.base+f);fixMats(g.scene);GLB.scenes[key]=g.scene;GLB.st[key]=1;return true}catch(e){GLB.err[key]=String(e&&e.message||e)}}GLB.st[key]=-1;return false}
+async function loadModel(key){for(const f of GLB.files[key]||[]){try{const url=GLB.base+f.split('/').map(encodeURIComponent).join('/')+'?v=2';const g=await loadGLB(url);fixMats(g.scene);GLB.scenes[key]=g.scene;GLB.st[key]=1;return true}catch(e){GLB.err[key]=String(e&&e.message||e)}}GLB.st[key]=-1;return false}
 function fixMats(scene){scene.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{['map','emissiveMap'].forEach(k=>{if(m[k]){m[k].encoding=THREE.LinearEncoding;m[k].needsUpdate=true}});m.needsUpdate=true});if(o.material&&o.material.name==='UpperArm')o.visible=false}})}
 function boneData(scene){let sm=null;scene.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o});if(!sm)throw new Error('no skinned mesh');const bl=sm.skeleton.bones,set=new Set(bl),order=[],seen=new Set();
  const add=b=>{if(seen.has(b))return;if(b.parent&&set.has(b.parent))add(b.parent);seen.add(b);order.push(b)};bl.forEach(add);const idx=new Map(order.map((b,i)=>[b,i]));
@@ -799,7 +799,8 @@ function skinAnim(u,dt,g){try{const S=SKIN,sk=g.skin;
  for(let i=0;i<sk.bones.length;i++){const q=r.lq[i];sk.bones[i].quaternion.set(q[0],q[1],q[2],q[3])}}catch(e){SKIN.dead=1;console.warn('soldier skin disabled',e)}}
 /* ---- startup (async, never blocks the game; any failure leaves the original models) ---- */
 async function glbInit(){try{if(!await ensureLoaders()){GLB.st.arm=GLB.st.knife=GLB.st.soldier=-1;return}
- await Promise.all([loadModel('arm'),loadModel('knife'),loadModel('soldier')]);
+ // The full soldier GLB is intentionally not loaded: it is large and is not needed for the first-person arm/knife test.
+ GLB.st.soldier=-1;await Promise.all([loadModel('arm'),loadModel('knife')]);
  try{if(GLB.st.arm===1&&GLB.st.knife===1)buildFPV()}catch(e){FPV.dead=1;console.warn('FPV build failed',e)}
  try{if(!inGame()&&$('home').style.display!=='none')showcase([0,1,2,3])}catch(e){}
  }catch(e){console.warn('GLB init failed',e)}finally{try{glbStatus()}catch(e){}}}
